@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1a1030" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="description"
+      content="MONSOON RUSH: JAIPUR - a 3 vs 3 rooftop arena shooter set above the Pink City."
+    />
+    <title>MONSOON RUSH: JAIPUR</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a1030'/%3E%3Cpath d='M32 10l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z' fill='%23ffb23e'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Monsoon Rush Jaipur game view"></canvas>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="damage-flash" aria-hidden="true"></div>
+      <div id="storm-wash" aria-hidden="true"></div>
+
+      <!-- MATCH HUD -->
+      <section id="hud" class="hidden" aria-label="Match status">
+        <header class="hud-top">
+          <div class="score-pill team-marigold" aria-label="Marigold score">
+            <span class="team-dot"></span>
+            <span class="team-name">MARIGOLD</span>
+            <strong id="score-marigold">0</strong>
+          </div>
+
+          <div class="clock" aria-live="polite">
+            <span id="match-status" class="clock-label">RUSH TO 20</span>
+            <strong id="timer" class="clock-time">03:00</strong>
+          </div>
+
+          <div class="score-pill team-monsoon" aria-label="Monsoon score">
+            <strong id="score-monsoon">0</strong>
+            <span class="team-name">MONSOON</span>
+            <span class="team-dot"></span>
+          </div>
+
+          <button id="pause-btn" class="round-btn" type="button" aria-label="Pause match">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="5" width="4" height="14" rx="1.2" />
+              <rect x="14" y="5" width="4" height="14" rx="1.2" />
+            </svg>
+          </button>
+        </header>
+
+        <div id="kill-feed" aria-live="polite"></div>
+
+        <div id="crosshair" aria-hidden="true">
+          <i class="ch ch-t"></i>
+          <i class="ch ch-r"></i>
+          <i class="ch ch-b"></i>
+          <i class="ch ch-l"></i>
+          <i class="ch-dot"></i>
+        </div>
+        <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+        <div id="respawn-notice" class="respawn hidden" aria-live="assertive">
+          <span>ELIMINATED</span>
+          <strong id="respawn-count">3.0</strong>
+          <small>BACK ON THE ROOFTOPS SOON</small>
+        </div>
+
+        <footer class="hud-bottom">
+          <div class="vital-card" aria-label="Health">
+            <div class="vital-head">
+              <span>HEALTH</span>
+              <strong id="health-value">100</strong>
+            </div>
+            <div class="track"><div id="health-fill"></div></div>
+            <div id="shield-note" class="shield-note">SPAWN SHIELD</div>
+          </div>
+
+          <div class="vital-card ammo-card" aria-label="Ammunition">
+            <div class="vital-head">
+              <span>AMMO <em id="reload-label"></em></span>
+              <div class="ammo-numbers">
+                <strong id="ammo-mag">24</strong><span>/</span><span id="ammo-reserve">120</span>
+              </div>
+            </div>
+            <div class="track"><div id="reload-fill"></div></div>
+          </div>
+        </footer>
+      </section>
+
+      <!-- TOUCH CONTROLS -->
+      <section id="touch-controls" class="hidden" aria-label="Touch controls">
+        <div id="move-zone" aria-label="Movement joystick">
+          <div id="joystick-base" aria-hidden="true">
+            <div class="joystick-ring"></div>
+            <div id="joystick-knob">
+              <svg viewBox="0 0 24 24"><path d="M12 3l7 9h-4v9h-6v-9H5z" /></svg>
+            </div>
+          </div>
+        </div>
+
+        <span id="look-hint">SWIPE TO AIM</span>
+
+        <div id="touch-actions">
+          <button id="btn-reload" class="touch-btn small" type="button" aria-label="Reload">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 8V4m0 0h-4m4 0l-3.2 3.2A7 7 0 1 0 19 12" />
+            </svg>
+            <span>RELOAD</span>
+          </button>
+          <button id="btn-sprint" class="touch-btn small" type="button" aria-label="Toggle sprint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 6l6 6-6 6M12 6l6 6-6 6" />
+            </svg>
+            <span>SPRINT</span>
+          </button>
+          <button id="btn-jump" class="touch-btn medium" type="button" aria-label="Jump">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19V5m0 0l-5 5m5-5l5 5" />
+            </svg>
+            <span>JUMP</span>
+          </button>
+          <button id="btn-fire" class="touch-btn fire" type="button" aria-label="Fire">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="7.5" />
+              <path d="M16 2v7M16 23v7M2 16h7M23 16h7" />
+            </svg>
+            <span>FIRE</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- BOOT -->
+      <div id="boot" class="screen">
+        <div class="boot-inner">
+          <div class="boot-arch"></div>
+          <p class="eyebrow">JAIPUR · ROOFTOP ARENA</p>
+          <h1 class="boot-title">MONSOON RUSH</h1>
+          <p class="boot-copy">Painting the Pink City…</p>
+        </div>
+      </div>
+
+      <!-- MAIN MENU -->
+      <section id="menu" class="screen hidden" aria-label="Main menu">
+        <div class="menu-shade"></div>
+        <div class="menu-content">
+          <div class="menu-head">
+            <p class="eyebrow">JAIPUR · ROOFTOP ARENA</p>
+            <h1 class="title">
+              <span class="title-monsoon">MONSOON</span>
+              <span class="title-rush">RUSH</span>
+            </h1>
+            <p class="title-sub"><span>THE PINK CITY</span><i></i><span>3 V 3 ROOFTOP BATTLE</span></p>
+          </div>
+
+          <div class="menu-grid">
+            <div class="menu-actions">
+              <button id="play-btn" class="btn btn-primary" type="button">
+                <span>PLAY MATCH</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6l6 6-6 6" /></svg>
+              </button>
+              <button id="how-btn" class="btn btn-ghost" type="button" aria-expanded="false">
+                HOW TO PLAY
+              </button>
+              <div class="mode-chips">
+                <span>3 vs 3</span>
+                <span>20 eliminations</span>
+                <span>3:00 clock</span>
+              </div>
+            </div>
+
+            <aside class="brief-card">
+              <div class="brief-arch"></div>
+              <p class="brief-kicker">TONIGHT'S RUMBLE</p>
+              <h2>OWN THE ROOFTOPS</h2>
+              <p>
+                Lead <strong>Marigold</strong> against the <strong>Monsoon</strong> crew. Hold the
+                Hawa Mahal terraces, use the jaali screens for cover, and out-score the rivals before
+                the clock runs dry.
+              </p>
+              <div class="team-key">
+                <div><span class="key-dot marigold"></span>You + Meera + Arjun</div>
+                <div><span class="key-dot monsoon"></span>Ratan + Zoya + Vikram</div>
+              </div>
+            </aside>
+          </div>
+
+          <div id="how-panel" class="how-panel hidden">
+            <div class="control-col">
+              <h3>DESKTOP</h3>
+              <ul>
+                <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></li>
+                <li><kbd>Mouse</kbd><span>Aim</span></li>
+                <li><kbd>Click</kbd><span>Shoot</span></li>
+                <li><kbd>Shift</kbd><span>Sprint</span></li>
+                <li><kbd>Space</kbd><span>Jump</span></li>
+                <li><kbd>R</kbd><span>Reload</span></li>
+              </ul>
+            </div>
+            <div class="control-col">
+              <h3>ANDROID / TOUCH</h3>
+              <ul>
+                <li><kbd>Left pad</kbd><span>Move</span></li>
+                <li><kbd>Swipe</kbd><span>Aim</span></li>
+                <li><kbd>FIRE</kbd><span>Hold to shoot</span></li>
+                <li><kbd>SPRINT</kbd><span>Tap to toggle</span></li>
+                <li><kbd>JUMP</kbd><span>Leap over crates</span></li>
+                <li><kbd>RELOAD</kbd><span>Refill magazine</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <p class="menu-foot">Best in landscape · Use headphones for the full rush</p>
+        </div>
+      </section>
+
+      <!-- PAUSE -->
+      <section id="pause" class="screen dim hidden" aria-label="Paused">
+        <div class="panel pause-panel">
+          <p class="eyebrow">TAKE A BREATH</p>
+          <h2 class="panel-title">PAUSED</h2>
+          <p id="pause-summary" class="panel-copy">The rush is on hold.</p>
+          <div class="panel-actions">
+            <button id="resume-btn" class="btn btn-primary" type="button">RESUME</button>
+            <button id="pause-restart-btn" class="btn btn-ghost" type="button">RESTART MATCH</button>
+            <button id="pause-menu-btn" class="btn btn-text" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULT -->
+      <section id="result" class="screen dim result hidden" aria-live="polite">
+        <div class="panel result-panel">
+          <div id="result-emblem" class="result-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><path d="M32 5l8 15 17 3-12 12 3 17-16-8-16 8 3-17L7 23l17-3z" /></svg>
+          </div>
+          <p id="result-kicker" class="eyebrow">MATCH COMPLETE</p>
+          <h2 id="result-title" class="result-title">VICTORY</h2>
+          <p id="result-copy" class="panel-copy">The rooftops belong to Marigold.</p>
+
+          <div class="result-score" aria-label="Final score">
+            <div class="result-team marigold">
+              <span>MARIGOLD</span>
+              <strong id="result-score-marigold">0</strong>
+            </div>
+            <i>—</i>
+            <div class="result-team monsoon">
+              <span>MONSOON</span>
+              <strong id="result-score-monsoon">0</strong>
+            </div>
+          </div>
+
+          <div class="result-stats">
+            <div><span>YOUR ELIMINATIONS</span><strong id="stat-kills">0</strong></div>
+            <div><span>ACCURACY</span><strong id="stat-accuracy">0%</strong></div>
+            <div><span>MATCH TIME</span><strong id="stat-time">0:00</strong></div>
+          </div>
+
+          <div class="panel-actions">
+            <button id="again-btn" class="btn btn-primary" type="button">PLAY AGAIN</button>
+            <button id="result-menu-btn" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="rotate-hint">Rotate your phone for the full rooftop view</div>
+      <div id="fatal" class="screen hidden" role="alert">
+        <div class="panel">
+          <p class="eyebrow">TROUBLE ON THE ROOFTOPS</p>
+          <h2 class="panel-title">WEBGL NEEDED</h2>
+          <p id="fatal-copy" class="panel-copy">
+            This game needs WebGL. Open it in a recent version of Chrome on Android or on desktop.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
