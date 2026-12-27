@@ -44,6 +44,13 @@ export class Input {
     this.joyY = 0;
     this.joy = { id: null, centerX: 0, centerY: 0, limit: 38 };
     this.lookPointers = new Map();
+    this.touchAimScale = 1;
+    try {
+      const saved = parseFloat(window.localStorage.getItem('monsoon-rush-aim-scale'));
+      if (Number.isFinite(saved)) this.touchAimScale = clamp(saved, 0.5, 1.8);
+    } catch (err) {
+      /* storage may be blocked in private mode */
+    }
 
     this.dom = {};
     this.bind();
@@ -54,7 +61,22 @@ export class Input {
   }
 
   setTouchMode(on) {
-    this.touchMode = on;
+    this.touchMode = !!on;
+    if (document.body) document.body.classList.toggle('touch-mode', this.touchMode);
+  }
+
+  getTouchAimScale() {
+    return this.touchAimScale;
+  }
+
+  setTouchAimScale(value) {
+    const v = clamp(Number(value) || 1, 0.5, 1.8);
+    this.touchAimScale = v;
+    try {
+      window.localStorage.setItem('monsoon-rush-aim-scale', String(v));
+    } catch (err) {
+      /* storage may be blocked in private mode */
+    }
   }
 
   bindTouch(elements) {
@@ -77,7 +99,7 @@ export class Input {
 
     const updateJoystick = (clientX, clientY) => {
       const baseSize = joystickBase.offsetWidth || 128;
-      const limit = baseSize * 0.3;
+      const limit = baseSize * 0.34;
       let dx = clientX - this.joy.centerX;
       let dy = clientY - this.joy.centerY;
       const len = Math.hypot(dx, dy);
@@ -89,7 +111,7 @@ export class Input {
       const nx = dx / limit;
       const ny = dy / limit;
       const mag = Math.hypot(nx, ny);
-      const dead = 0.13;
+      const dead = 0.12;
       if (mag < dead) {
         this.joyX = 0;
         this.joyY = 0;
@@ -102,8 +124,14 @@ export class Input {
 
     if (moveZone) {
       moveZone.addEventListener('pointerdown', (e) => {
-        if (!this.enabled) return;
+        if (!this.enabled || this.joy.id !== null) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
+        try {
+          moveZone.setPointerCapture(e.pointerId);
+        } catch (err) {
+          /* older browsers do not support pointer capture */
+        }
         const rect = moveZone.getBoundingClientRect();
         const baseSize = joystickBase.offsetWidth || 128;
         const half = baseSize / 2;
@@ -118,7 +146,7 @@ export class Input {
         this.joy.id = e.pointerId;
         this.joy.centerX = rect.left + cx;
         this.joy.centerY = rect.top + cy;
-        this.joy.limit = baseSize * 0.3;
+        this.joy.limit = baseSize * 0.34;
         updateJoystick(e.clientX, e.clientY);
         if (this.onFirstAim) this.onFirstAim();
       });
@@ -145,17 +173,23 @@ export class Input {
       fireBtn.addEventListener('pointerdown', (e) => {
         if (!isActive(e)) return;
         e.preventDefault();
+        try {
+          fireBtn.setPointerCapture(e.pointerId);
+        } catch (err) {
+          /* pointer capture is optional */
+        }
         this.touchFire.add(e.pointerId);
         fireBtn.classList.add('pressed');
         this.unlockAudioHint();
       });
     }
-    window.addEventListener('pointerup', (e) => {
-      if (this.touchFire.delete(e.pointerId) && fireBtn) fireBtn.classList.remove('pressed');
-    });
-    window.addEventListener('pointercancel', (e) => {
-      if (this.touchFire.delete(e.pointerId) && fireBtn) fireBtn.classList.remove('pressed');
-    });
+    const endFire = (e) => {
+      if (this.touchFire.delete(e.pointerId) && fireBtn && this.touchFire.size === 0) {
+        fireBtn.classList.remove('pressed');
+      }
+    };
+    window.addEventListener('pointerup', endFire);
+    window.addEventListener('pointercancel', endFire);
 
     if (jumpBtn) {
       jumpBtn.addEventListener('pointerdown', (e) => {
@@ -281,7 +315,7 @@ export class Input {
       p.x = e.clientX;
       p.y = e.clientY;
       if (e.pointerType === 'mouse') return;
-      this.applyLook(dx, dy, CONFIG.CAMERA.touchSensitivity);
+      this.applyLook(dx, dy, CONFIG.CAMERA.touchSensitivity * this.touchAimScale);
     });
 
     const endLook = (e) => {

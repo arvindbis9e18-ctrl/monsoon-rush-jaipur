@@ -37,6 +37,7 @@ export class Actor {
       name: def.name,
       hasHpBar: !this.isPlayer,
       hpColor: CONFIG.TEAMS[this.team].hp,
+      castShadow: !!(game.world && game.world.characterShadows),
     });
     game.scene.add(this.character.root);
   }

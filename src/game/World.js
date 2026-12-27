@@ -67,6 +67,7 @@ export class World {
     this.renderer = renderer;
     this.quality = quality;
     this.castShadows = quality.shadows !== false;
+    this.characterShadows = quality.dynamicShadows === true;
     this.colliders = [];
     this.time = 0;
     this.rng = seededRandom(20261226);
@@ -80,7 +81,7 @@ export class World {
     this.lightDir = new THREE.Vector3(-0.55, 0.55, 0.62).normalize();
     this.visualSunDir = new THREE.Vector3(-0.42, 0.29, -0.9).normalize();
 
-    TEX.setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+    TEX.setAnisotropy(Math.min(this.quality.anisotropy ?? 8, renderer.capabilities.getMaxAnisotropy()));
 
     this.colors = {
       pink: mat('#d07c72', { roughness: 0.92 }),
@@ -112,26 +113,49 @@ export class World {
       lantern: mat('#ffc56d', { roughness: 0.35, emissive: '#ff9d2e', emissiveIntensity: 2.4 }),
     };
 
-    this.createTextures();
-    this.createSkyAndLights();
-    this.createWaterAndLand();
-    this.buildArenaFloor();
-    this.buildCenterPavilion();
-    this.buildStalls();
-    this.buildJaaliWalls();
-    this.buildCratesAll();
-    this.buildUrnsAll();
-    this.buildPlanters();
-    this.buildParapetAndPosts();
-    this.buildHawaMahal();
-    this.buildCity();
-    this.buildSouthGate();
-    this.bakeStatic();
-    this.buildBoats();
-    this.buildKites();
-    this.buildPetals();
+  }
 
-    this.nav = new NavGrid(this.colliders, CONFIG.ARENA.gridHalf, 1, 0.5);
+  /**
+   * Build the world in stages. Yielding between stages lets the loading screen
+   * paint real progress on slow Android devices instead of freezing.
+   */
+  async build(onProgress = async () => {}) {
+    const stage = async (percent, message, fn) => {
+      await onProgress(percent, message);
+      fn();
+    };
+
+    await stage(10, 'Painting sandstone, jaali and marigold textures…', () => {
+      this.createTextures();
+      this.createSkyAndLights();
+      this.createWaterAndLand();
+      this.buildArenaFloor();
+    });
+    await stage(20, 'Raising the central chhatri pavilion…', () => this.buildCenterPavilion());
+    await stage(30, 'Setting up bazaar stalls, jaali screens and crates…', () => {
+      this.buildStalls();
+      this.buildJaaliWalls();
+      this.buildCratesAll();
+      this.buildUrnsAll();
+    });
+    await stage(40, 'Planting gardens and carving the parapet…', () => {
+      this.buildPlanters();
+      this.buildParapetAndPosts();
+    });
+    await stage(50, 'Building the Hawa Mahal…', () => this.buildHawaMahal());
+    await stage(60, 'Raising the Pink City skyline…', () => {
+      this.buildCity();
+      this.buildSouthGate();
+    });
+    await stage(68, 'Baking rooftops, boats and kites…', () => {
+      this.bakeStatic();
+      this.buildBoats();
+      this.buildKites();
+      this.buildPetals();
+    });
+    await stage(74, 'Mapping routes for the rival crews…', () => {
+      this.nav = new NavGrid(this.colliders, CONFIG.ARENA.gridHalf, 1, 0.5);
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -237,6 +261,8 @@ export class World {
     // Warm practical light under the central chhatri.
     this.pavilionLight = new THREE.PointLight(0xffac5c, 26, 17, 2);
     this.pavilionLight.position.set(0, 4.9, 0);
+    // Low and Balanced presets skip the extra point light to save fragment work.
+    this.pavilionLight.visible = this.quality.extraLight !== false;
     this.scene.add(this.pavilionLight);
   }
 
@@ -1549,6 +1575,24 @@ export class World {
       }
       this.scene.add(baked);
     }
+
+    // Everything built so far is static. Freeze local matrices so the renderer
+    // does not rebuild them every frame on mobile CPUs.
+    this.scene.updateMatrixWorld(true);
+    this.scene.traverse((obj) => {
+      if (obj.isMesh || obj.isInstancedMesh || obj.isSprite || obj.isPoints || obj.isLine) {
+        obj.updateMatrix();
+        obj.matrixAutoUpdate = false;
+      }
+    });
+  }
+
+  /** Children of moving groups (boats, kites) never move by themselves. */
+  freezeGroupChildren(group) {
+    for (const child of group.children) {
+      child.updateMatrix();
+      child.matrixAutoUpdate = false;
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1613,6 +1657,7 @@ export class World {
       );
       g.add(pennant);
 
+      this.freezeGroupChildren(g);
       this.scene.add(g);
       this.boats.push({ group: g, baseY: -5.2, phase: x * 0.17 + z * 0.11, baseRot: rot });
     }
@@ -1671,21 +1716,27 @@ export class World {
         new THREE.LineBasicMaterial({ color: '#ffe9cf', transparent: true, opacity: 0.72, fog: false })
       );
       g.add(tailLine);
+            const bowGeos = [];
       for (let i = 2; i <= 7; i += 2) {
-        const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.14), matK);
-        bow.position.set(tailPts[i].x, tailPts[i].y, 0);
-        bow.rotation.z = i * 0.7;
-        g.add(bow);
+        const bg = new THREE.PlaneGeometry(0.3, 0.14);
+        bg.rotateZ(i * 0.7);
+        bg.translate(tailPts[i].x, tailPts[i].y, 0);
+        bowGeos.push(bg);
       }
+      const bowMesh = new THREE.Mesh(mergeGeometries(bowGeos, false), matK);
+      bowGeos.forEach((bg) => bg.dispose());
+      g.add(bowMesh);
+
       g.position.set(s.x, s.y, s.z);
       g.scale.setScalar(s.s);
+      this.freezeGroupChildren(g);
       this.scene.add(g);
       this.kites.push({ group: g, baseX: s.x, baseY: s.y, baseZ: s.z, phase: s.x * 0.13 + s.z * 0.07, speed: 0.35 + (s.x % 5) * 0.02 });
     }
   }
 
   buildPetals() {
-    const count = 90;
+    const count = Math.max(20, this.quality.petals ?? 90);
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const meta = [];

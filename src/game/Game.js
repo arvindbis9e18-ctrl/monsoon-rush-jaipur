@@ -80,8 +80,14 @@ export class Game {
       // Drag-to-look and click-to-shoot still work without pointer lock.
     });
 
+    this.wakeLock = null;
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.state === 'playing') this.pause(true);
+      if (document.hidden) {
+        this.releaseWakeLock();
+        if (this.state === 'playing') this.pause(true);
+      } else if (this.state === 'playing') {
+        this.requestWakeLock();
+      }
     });
 
     this.input.onPauseRequest = () => this.pause();
@@ -92,8 +98,75 @@ export class Game {
   /* State transitions                                                  */
   /* ------------------------------------------------------------------ */
 
+  /** On phones, go fullscreen and ask for landscape when the match starts. */
+  requestImmersive() {
+    if (!this.touchMode || document.fullscreenElement) return;
+    try {
+      if (new URLSearchParams(window.location.search).get('immersive') === '0') return;
+    } catch (err) {
+      /* ignore URL parsing issues */
+    }
+    const el = document.getElementById('app') || document.documentElement;
+    if (!el.requestFullscreen) return;
+    try {
+      const res = el.requestFullscreen({ navigationUI: 'hide' });
+      const lockLandscape = () => {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            const p = screen.orientation.lock('landscape');
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (err) {
+          /* orientation lock not supported: the rotate hint covers this */
+        }
+      };
+      if (res && typeof res.then === 'function') res.then(lockLandscape).catch(() => {});
+      else lockLandscape();
+    } catch (err) {
+      /* fullscreen unavailable: keep playing in the browser tab */
+    }
+  }
+
+  exitImmersive() {
+    if (!this.touchMode || !document.fullscreenElement) return;
+    try {
+      const p = document.exitFullscreen();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  /** Keep the screen awake during a touch match when the browser allows it. */
+  async requestWakeLock() {
+    if (!this.touchMode || !navigator.wakeLock) return;
+    if (this.wakeLock && !this.wakeLock.released) return;
+    try {
+      this.wakeLock = await navigator.wakeLock.request('screen');
+      this.wakeLock.addEventListener('release', () => {
+        this.wakeLock = null;
+      });
+    } catch (err) {
+      this.wakeLock = null;
+    }
+  }
+
+  releaseWakeLock() {
+    try {
+      if (this.wakeLock) {
+        const p = this.wakeLock.release();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (err) {
+      /* ignore */
+    }
+    this.wakeLock = null;
+  }
+
   enterMenu(showMenu = true) {
     this.state = 'menu';
+    this.exitImmersive();
+    this.releaseWakeLock();
     this.exitPointerLock();
     this.input.setEnabled(false);
     this.effects.clear();
@@ -171,6 +244,8 @@ export class Game {
     this.ui.showHud();
     this.input.setEnabled(true);
     this.requestPointerLock();
+    this.requestImmersive();
+    this.requestWakeLock();
     this.updateCamera(0, true);
     this.snapCamera = false;
   }
@@ -214,6 +289,7 @@ export class Game {
   pause(auto = false) {
     if (this.state !== 'playing') return;
     this.state = 'paused';
+    this.releaseWakeLock();
     this.input.setEnabled(false);
     this.exitPointerLock();
     this.ui.showTouch(false);
@@ -236,6 +312,8 @@ export class Game {
     this.input.setEnabled(true);
     this.input.clear();
     this.requestPointerLock();
+    this.requestImmersive();
+    this.requestWakeLock();
   }
 
   restartMatch() {
@@ -251,6 +329,8 @@ export class Game {
     this.input.setEnabled(true);
     this.input.clear();
     this.requestPointerLock();
+    this.requestImmersive();
+    this.requestWakeLock();
     this.updateCamera(0, true);
     this.snapCamera = false;
   }
@@ -534,6 +614,7 @@ export class Game {
   endMatch() {
     if (this.state !== 'playing') return;
     this.state = 'ended';
+    this.releaseWakeLock();
     this.input.setEnabled(false);
     this.exitPointerLock();
     this.ui.showTouch(false);

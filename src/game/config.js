@@ -218,7 +218,37 @@ export const CONFIG = {
 };
 
 export const QUALITY_PRESETS = {
-  low: { label: 'Low', pixelRatio: 0.85, shadows: false, shadowMap: 512, antialias: false },
-  medium: { label: 'Balanced', pixelRatio: 1.2, shadows: true, shadowMap: 1024, antialias: false },
-  high: { label: 'High', pixelRatio: 1.75, shadows: true, shadowMap: 2048, antialias: true },
+  low: {
+    label: 'Low',
+    pixelRatio: 0.75,
+    shadows: false,
+    shadowMap: 512,
+    antialias: false,
+    dynamicShadows: false,
+    anisotropy: 1,
+    petals: 45,
+    extraLight: false,
+  },
+  medium: {
+    label: 'Balanced',
+    pixelRatio: 1.0,
+    shadows: true,
+    shadowMap: 1024,
+    antialias: false,
+    dynamicShadows: false,
+    anisotropy: 2,
+    petals: 65,
+    extraLight: false,
+  },
+  high: {
+    label: 'High',
+    pixelRatio: 1.75,
+    shadows: true,
+    shadowMap: 2048,
+    antialias: true,
+    dynamicShadows: true,
+    anisotropy: 8,
+    petals: 90,
+    extraLight: true,
+  },
 };

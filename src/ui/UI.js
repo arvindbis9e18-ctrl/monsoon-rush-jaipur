@@ -21,6 +21,13 @@ export class UI {
       resumeBtn: $('resume-btn'),
       pauseRestartBtn: $('pause-restart-btn'),
       pauseMenuBtn: $('pause-menu-btn'),
+      aimSetting: $('aim-setting'),
+      reloadBtn: $('btn-reload'),
+      bootBar: $('boot-bar'),
+      bootStep: $('boot-step'),
+      bootPercent: $('boot-percent'),
+      bootProgress: document.querySelector('.boot-progress'),
+      bootQuality: $('boot-quality'),
       againBtn: $('again-btn'),
       resultMenuBtn: $('result-menu-btn'),
       resultKicker: $('result-kicker'),
@@ -61,6 +68,10 @@ export class UI {
     this.respawningActive = false;
     this.pauseAuto = false;
     this.bootTimer = null;
+    this.touchMode = false;
+    this.enemyAimOn = false;
+    this.crosshairHiddenNow = false;
+    this.reloadAttention = false;
 
     this.el.howBtn.addEventListener('click', () => {
       this.howOpen = !this.howOpen;
@@ -88,7 +99,20 @@ export class UI {
     on(this.el.resultMenuBtn, () => h.onMenu());
   }
 
+  setBootProgress(percent, message) {
+    const p = clamp(Math.round(percent), 0, 100);
+    if (this.el.bootBar) this.el.bootBar.style.width = `${p}%`;
+    if (this.el.bootPercent) this.el.bootPercent.textContent = `${p}%`;
+    if (message && this.el.bootStep) this.el.bootStep.textContent = message;
+    if (this.el.bootProgress) this.el.bootProgress.setAttribute('aria-valuenow', String(p));
+  }
+
+  setBootQuality(text) {
+    if (this.el.bootQuality && text) this.el.bootQuality.textContent = text;
+  }
+
   hideBoot() {
+    document.documentElement.classList.remove('is-loading');
     const boot = this.el.boot;
     if (!boot) return;
     boot.classList.add('leaving');
@@ -97,6 +121,7 @@ export class UI {
   }
 
   showBootError(message) {
+    document.documentElement.classList.remove('is-loading');
     if (this.el.boot) this.el.boot.classList.add('hidden');
     if (this.el.menu) this.el.menu.classList.add('hidden');
     if (this.el.fatalCopy) {
@@ -116,6 +141,8 @@ export class UI {
     this.hideResult();
     this.hideHud();
     this.showTouch(false);
+    clearTimeout(this.timers.rotate);
+    this.el.rotateHint.classList.add('quiet');
     this.el.menu.classList.remove('hidden');
     this.el.menu.scrollTop = 0;
   }
@@ -146,6 +173,10 @@ export class UI {
     this.endedHidden = false;
     this.respawningActive = false;
     this.pauseAuto = false;
+    this.enemyAimOn = false;
+    this.crosshairHiddenNow = false;
+    this.reloadAttention = false;
+    if (this.el.reloadBtn) this.el.reloadBtn.classList.remove('attention');
     this.el.crosshair.classList.remove('enemy', 'spread', 'hidden-ch');
     this.el.hitmarker.classList.remove('show', 'kill');
     this.el.vignette.classList.remove('low');
@@ -157,12 +188,17 @@ export class UI {
   }
 
   resetForMatch(touchMode) {
+    this.touchMode = !!touchMode;
     this.hideMenu();
     this.hidePause();
     this.hideResult();
     this.resetTransient();
     this.el.lookHint.classList.remove('used');
     this.el.result.classList.remove('victory', 'defeat');
+    // Show the landscape hint for a short while, then get it out of the view.
+    clearTimeout(this.timers.rotate);
+    this.el.rotateHint.classList.remove('quiet');
+    this.timers.rotate = setTimeout(() => this.el.rotateHint.classList.add('quiet'), 8000);
   }
 
   markLookHintUsed() {
@@ -179,6 +215,7 @@ export class UI {
     this.pauseAuto = false;
     const eyebrow = this.el.pause.querySelector('.eyebrow');
     if (eyebrow) eyebrow.textContent = 'TAKE A BREATH';
+    if (this.el.aimSetting) this.el.aimSetting.classList.toggle('hidden', !this.touchMode);
   }
 
   setPauseAutoNote(auto) {
@@ -360,6 +397,13 @@ export class UI {
       el.reloadFill.classList.toggle('empty', barEmpty);
     }
 
+    // Reload button hint for touch players.
+    const attention = !d.reloading && d.empty;
+    if (attention !== this.reloadAttention) {
+      this.reloadAttention = attention;
+      if (this.el.reloadBtn) this.el.reloadBtn.classList.toggle('attention', attention);
+    }
+
     // Respawn overlay.
     if (d.respawning !== this.respawningActive) {
       this.respawningActive = d.respawning;
@@ -372,7 +416,14 @@ export class UI {
         el.respawnCount.textContent = secs;
       }
     }
-    el.crosshair.classList.toggle('hidden-ch', d.respawning || this.endedHidden);
+    this.applyCrosshairHidden();
+  }
+
+  applyCrosshairHidden() {
+    const hide = this.respawningActive || this.endedHidden;
+    if (hide === this.crosshairHiddenNow) return;
+    this.crosshairHiddenNow = hide;
+    this.el.crosshair.classList.toggle('hidden-ch', hide);
   }
 
   updateRespawnSeconds(secs) {
@@ -388,13 +439,15 @@ export class UI {
   }
 
   setEnemyAim(on) {
-    this.el.crosshair.classList.toggle('enemy', !!on);
+    const value = !!on;
+    if (value === this.enemyAimOn) return;
+    this.enemyAimOn = value;
+    this.el.crosshair.classList.toggle('enemy', value);
   }
 
   crosshairHidden(hidden) {
     this.endedHidden = !!hidden;
-    if (hidden) this.el.crosshair.classList.add('hidden-ch');
-    else if (!this.respawningActive) this.el.crosshair.classList.remove('hidden-ch');
+    this.applyCrosshairHidden();
   }
 
   hitMarker(kill) {
