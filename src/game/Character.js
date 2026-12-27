@@ -47,6 +47,14 @@ function getShared() {
     gunMag: new THREE.BoxGeometry(0.07, 0.2, 0.11),
     gunSight: new THREE.BoxGeometry(0.05, 0.05, 0.1),
     ring: new THREE.TorusGeometry(0.62, 0.03, 6, 26).rotateX(Math.PI / 2),
+    blobGeo: new THREE.CircleGeometry(0.62, 16),
+    blobMat: new THREE.MeshBasicMaterial({
+      color: '#080410',
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      toneMapped: false,
+    }),
     hpGeo: null,
     flashTexture: createFlashTexture(),
   };
@@ -66,7 +74,15 @@ function put(parent, geometry, material, x, y, z, opts = {}) {
 }
 
 export class Character {
-  constructor({ look, teamColor, isPlayer = false, name = '', hasHpBar = false, hpColor = '#ffb23e' }) {
+  constructor({
+    look,
+    teamColor,
+    isPlayer = false,
+    name = '',
+    hasHpBar = false,
+    hpColor = '#ffb23e',
+    castShadow = true,
+  }) {
     this.look = look;
     this.teamColor = teamColor;
     this.isPlayer = isPlayer;
@@ -220,6 +236,19 @@ export class Character {
       this.hpSprite.renderOrder = 3;
       this.root.add(this.hpSprite);
       this.drawHpBar();
+    }
+
+    // Mobile presets use a baked static shadow map, so fighters do not cast
+    // real-time shadows. A cheap blob shadow keeps them grounded instead.
+    if (!castShadow) {
+      this.root.traverse((obj) => {
+        if (obj.isMesh) obj.castShadow = false;
+      });
+      this.blob = new THREE.Mesh(S.blobGeo, S.blobMat);
+      this.blob.rotation.x = -Math.PI / 2;
+      this.blob.position.y = 0.02;
+      this.blob.renderOrder = 1;
+      this.root.add(this.blob);
     }
   }
 

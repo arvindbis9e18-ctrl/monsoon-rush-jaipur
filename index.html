@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-loading">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#1a1030" />
+    <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -15,10 +16,170 @@
       content="MONSOON RUSH: JAIPUR - a 3 vs 3 rooftop arena shooter set above the Pink City."
     />
     <title>MONSOON RUSH: JAIPUR</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a1030'/%3E%3Cpath d='M32 10l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z' fill='%23ffb23e'/%3E%3C/svg%3E"
-    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+    <!-- Critical loading-screen styles. These paint before the app bundle loads,
+         even on a slow phone connection. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0f0922;
+        color: #fff1dc;
+        font-family: 'Trebuchet MS', 'Segoe UI', Roboto, Arial, sans-serif;
+      }
+      html.is-loading #app > :not(#boot):not(#fatal) {
+        display: none !important;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
+        box-sizing: border-box;
+        text-align: center;
+        background: radial-gradient(ellipse at 50% 38%, #3c215c 0%, #1b1138 52%, #0f0922 100%);
+      }
+      #boot .boot-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(430px, 100%);
+      }
+      #boot .boot-arch {
+        width: 68px;
+        height: 78px;
+        margin-bottom: 18px;
+        border-radius: 34px 34px 9px 9px;
+        border: 3px solid rgba(255, 178, 62, 0.82);
+        border-bottom-color: transparent;
+        position: relative;
+        animation: bootSpin 1.8s ease-in-out infinite;
+      }
+      #boot .boot-arch::after {
+        content: '';
+        position: absolute;
+        inset: 11px;
+        border-radius: 24px 24px 6px 6px;
+        border: 2px solid rgba(34, 199, 183, 0.65);
+        border-bottom-color: transparent;
+      }
+      #boot .eyebrow {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.32em;
+        color: #ffb23e;
+      }
+      #boot .boot-title {
+        margin: 8px 0 6px;
+        font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', 'Franklin Gothic Heavy', sans-serif;
+        font-weight: 400;
+        font-size: clamp(2.4rem, 11vw, 5rem);
+        line-height: 1;
+        letter-spacing: 0.04em;
+        color: #fff1dc;
+        text-shadow: 0 4px 0 rgba(180, 70, 20, 0.5);
+      }
+      #boot .boot-copy {
+        margin: 0;
+        min-height: 1.5em;
+        color: rgba(255, 241, 220, 0.78);
+        font-size: 13px;
+        letter-spacing: 0.05em;
+      }
+      #boot .boot-progress {
+        width: min(290px, 76vw);
+        height: 7px;
+        margin-top: 18px;
+        border-radius: 99px;
+        background: rgba(255, 241, 220, 0.13);
+        border: 1px solid rgba(255, 226, 190, 0.2);
+        overflow: hidden;
+      }
+      #boot #boot-bar {
+        display: block;
+        height: 100%;
+        width: 6%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #ff8a2a, #ffd166, #22c7b7);
+        transition: width 0.25s ease;
+      }
+      #boot .boot-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        width: min(290px, 76vw);
+        margin-top: 8px;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        color: rgba(255, 241, 220, 0.6);
+      }
+      #boot .boot-tip {
+        margin: 20px 0 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: rgba(255, 241, 220, 0.46);
+        text-transform: uppercase;
+      }
+      #boot.leaving {
+        opacity: 0;
+        transition: opacity 0.45s ease;
+        pointer-events: none;
+      }
+      #boot.hidden {
+        display: none !important;
+      }
+      @keyframes bootSpin {
+        50% {
+          transform: translateY(-5px) scale(1.03);
+        }
+      }
+      @media (max-height: 430px) {
+        #boot .boot-arch {
+          width: 46px;
+          height: 54px;
+          margin-bottom: 10px;
+          border-width: 2px;
+        }
+        #boot .boot-title {
+          font-size: clamp(2.1rem, 11vh, 3.4rem);
+          margin: 4px 0 2px;
+        }
+        #boot .boot-tip {
+          display: none;
+        }
+        #boot .boot-progress {
+          margin-top: 12px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .boot-arch {
+          animation: none;
+        }
+      }
+      .noscript-note {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #0f0922;
+        text-align: center;
+        font-family: 'Trebuchet MS', 'Segoe UI', Roboto, Arial, sans-serif;
+        color: #fff1dc;
+      }
+    </style>
   </head>
   <body>
     <div id="app">
@@ -136,13 +297,31 @@
         </div>
       </section>
 
-      <!-- BOOT -->
-      <div id="boot" class="screen">
+      <!-- LOADING SCREEN -->
+      <div id="boot" class="screen" role="status" aria-live="polite" aria-label="Loading Monsoon Rush Jaipur">
         <div class="boot-inner">
-          <div class="boot-arch"></div>
+          <div class="boot-arch" aria-hidden="true"></div>
           <p class="eyebrow">JAIPUR · ROOFTOP ARENA</p>
           <h1 class="boot-title">MONSOON RUSH</h1>
-          <p class="boot-copy">Painting the Pink City…</p>
+          <p class="boot-copy" id="boot-step">Loading the Pink City…</p>
+          <div
+            class="boot-progress"
+            role="progressbar"
+            aria-label="Loading progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <i id="boot-bar"></i>
+          </div>
+          <div class="boot-meta">
+            <span id="boot-percent">0%</span>
+            <span id="boot-quality">3 V 3 · ROOFTOP BATTLE</span>
+          </div>
+          <p class="boot-tip" id="boot-tip">Best in landscape · Use headphones for the full rush</p>
+          <noscript>
+            <p class="boot-copy">MONSOON RUSH needs JavaScript. Enable JavaScript in Chrome and reload.</p>
+          </noscript>
         </div>
       </div>
 
@@ -226,6 +405,11 @@
           <p class="eyebrow">TAKE A BREATH</p>
           <h2 class="panel-title">PAUSED</h2>
           <p id="pause-summary" class="panel-copy">The rush is on hold.</p>
+          <div id="aim-setting" class="aim-setting hidden">
+            <label for="aim-sensitivity">AIM SPEED</label>
+            <input id="aim-sensitivity" type="range" min="0.5" max="1.8" step="0.05" value="1" />
+            <output id="aim-sensitivity-value" for="aim-sensitivity">1.0×</output>
+          </div>
           <div class="panel-actions">
             <button id="resume-btn" class="btn btn-primary" type="button">RESUME</button>
             <button id="pause-restart-btn" class="btn btn-ghost" type="button">RESTART MATCH</button>
@@ -269,7 +453,7 @@
         </div>
       </section>
 
-      <div id="rotate-hint">Rotate your phone for the full rooftop view</div>
+      <div id="rotate-hint">Rotate your phone for a wider rooftop view</div>
       <div id="fatal" class="screen hidden" role="alert">
         <div class="panel">
           <p class="eyebrow">TROUBLE ON THE ROOFTOPS</p>
@@ -280,6 +464,10 @@
         </div>
       </div>
     </div>
+
+    <noscript>
+      <div class="noscript-note">MONSOON RUSH needs JavaScript. Enable JavaScript in Chrome and reload.</div>
+    </noscript>
 
     <script type="module" src="/src/main.js"></script>
   </body>

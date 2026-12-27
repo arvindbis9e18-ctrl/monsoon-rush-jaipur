@@ -1994,3 +1994,365 @@ kbd {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* =========================================================
+   Android, landscape and 360px polish
+   ========================================================= */
+
+/* Touch-mode only swipe hint (hidden on desktop). */
+body:not(.touch-mode) #look-hint {
+  display: none;
+}
+body.touch-mode #look-hint {
+  display: block;
+}
+
+/* Pause aim-speed slider (touch mode only). */
+.aim-setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  margin: 0 auto 14px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(12, 6, 28, 0.5);
+  border: 1px solid rgba(255, 226, 190, 0.16);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--cream-soft);
+}
+.aim-setting label {
+  flex: 0 0 auto;
+}
+.aim-setting input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  accent-color: var(--saffron);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.aim-setting output {
+  flex: 0 0 auto;
+  min-width: 38px;
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: var(--cream);
+}
+
+/* Reload button pulses when the magazine is empty. */
+.touch-btn.attention {
+  animation: reloadAttention 0.85s ease-in-out infinite;
+  border-color: rgba(255, 120, 110, 0.95);
+}
+@keyframes reloadAttention {
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 93, 108, 0.34), 0 8px 22px rgba(6, 2, 16, 0.4);
+  }
+}
+
+.touch-btn span {
+  font-size: 9px;
+}
+
+/* Scale the action cluster down before the HUD switches to its compact top layout. */
+@media (max-width: 900px) {
+  #touch-actions {
+    transform: scale(0.9);
+    transform-origin: right bottom;
+  }
+  .hud-top {
+    width: calc(100% - 16px - var(--safe-left) - var(--safe-right));
+  }
+  .menu-content {
+    padding-left: calc(clamp(20px, 5.5vw, 72px) + var(--safe-left));
+    padding-right: calc(clamp(20px, 5.5vw, 72px) + var(--safe-right));
+  }
+  .pause-panel {
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 226, 190, 0.3) transparent;
+  }
+  /* The decorative corner ring would add fake scroll height to the scrollable panel. */
+  .pause-panel::after {
+    display: none;
+  }
+}
+
+/* 360px portrait phones and small landscape screens. */
+@media (max-width: 680px) {
+  .title {
+    font-size: clamp(2.4rem, 13vw, 4.2rem);
+  }
+  .title-sub {
+    gap: 7px;
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+  .menu-content {
+    gap: 14px;
+    padding-left: calc(var(--safe-left) + 18px);
+    padding-right: calc(var(--safe-right) + 18px);
+  }
+  .menu-grid {
+    width: 100%;
+    max-width: 360px;
+  }
+  .mode-chips span {
+    padding: 4px 9px;
+    font-size: 9px;
+  }
+  .menu-foot {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+  .boot-tip {
+    max-width: 280px;
+    margin-top: 14px;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+  #touch-actions {
+    right: calc(var(--safe-right) + 10px);
+    bottom: calc(var(--safe-bottom) + 10px);
+    transform: scale(0.86);
+  }
+  #joystick-base {
+    left: calc(var(--safe-left) + 14px);
+    bottom: calc(var(--safe-bottom) + 16px);
+    width: 108px;
+    height: 108px;
+  }
+  #joystick-knob {
+    width: 50px;
+    height: 50px;
+  }
+  .touch-btn.small {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+/* Compact HUD: vitals move under the score bar so the bottom stays free for thumbs. */
+@media (max-width: 820px) {
+  .hud-top {
+    top: calc(var(--safe-top) + 6px);
+    gap: 5px;
+    width: calc(100% - 12px - var(--safe-left) - var(--safe-right));
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  }
+  .score-pill,
+  .clock {
+    height: 40px;
+    padding: 0 10px;
+  }
+  .score-pill strong {
+    font-size: 24px;
+  }
+  .round-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .hud-bottom {
+    top: calc(var(--safe-top) + 52px);
+    bottom: auto;
+    width: calc(100% - 20px - var(--safe-left) - var(--safe-right));
+    max-width: 390px;
+    gap: 6px;
+  }
+  .vital-card,
+  .ammo-card {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 6px 10px 7px;
+    border-radius: 13px;
+  }
+  .vital-head {
+    margin-bottom: 4px;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+  .vital-head strong {
+    font-size: 19px;
+  }
+  .vital-head em {
+    letter-spacing: 0.08em;
+  }
+  .track {
+    height: 7px;
+  }
+  .shield-note {
+    margin-top: 3px;
+  }
+  .shield-note.on {
+    height: 10px;
+  }
+  #look-hint {
+    top: calc(var(--safe-top) + 112px);
+    padding: 4px 10px;
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+  #kill-feed {
+    top: calc(var(--safe-top) + 112px);
+    right: max(10px, calc(var(--safe-right) + 10px));
+    max-width: min(56vw, 270px);
+    gap: 4px;
+  }
+  .feed-item {
+    font-size: 9px;
+    padding: 4px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hud-top {
+    gap: 4px;
+  }
+  .score-pill,
+  .clock {
+    height: 36px;
+    padding: 0 7px;
+    gap: 4px;
+    border-radius: 11px;
+  }
+  .score-pill strong {
+    font-size: 21px;
+    min-width: 1ch;
+  }
+  .team-name {
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
+  .team-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .clock {
+    min-width: 74px;
+    padding: 0 6px;
+  }
+  .clock-label {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+  }
+  .clock-time {
+    font-size: 18px;
+  }
+  .round-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .round-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hud-bottom {
+    top: calc(var(--safe-top) + 48px);
+  }
+}
+
+/* Portrait: stack rotate hint, swipe hint and kill feed under the vitals. */
+@media (orientation: portrait) and (max-width: 760px) {
+  #rotate-hint {
+    top: calc(var(--safe-top) + 112px);
+    bottom: auto;
+    padding: 5px 11px;
+    font-size: 9px;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-align: center;
+  }
+  #look-hint {
+    top: calc(var(--safe-top) + 142px);
+  }
+  #kill-feed {
+    top: calc(var(--safe-top) + 170px);
+  }
+  .screen.dim {
+    align-items: flex-start;
+    padding-top: calc(var(--safe-top) + 96px);
+  }
+}
+
+/* The rotate hint only shows during live play, never over menus or panels. */
+#hud.hidden ~ #rotate-hint,
+#pause:not(.hidden) ~ #rotate-hint,
+#result:not(.hidden) ~ #rotate-hint {
+  display: none !important;
+}
+
+/* The rotate hint fades after the player has had time to read it. */
+#rotate-hint.quiet {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+/* Give the small pause button a larger touch target than its visual box. */
+.round-btn {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .round-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* Backdrop blur is costly over a live WebGL canvas on Android. Use solid glass instead. */
+@media (pointer: coarse), (max-width: 900px), (max-height: 560px) {
+  .score-pill,
+  .clock,
+  .round-btn,
+  .vital-card,
+  .feed-item,
+  .touch-btn,
+  #joystick-base,
+  .btn-ghost,
+  .brief-card,
+  .how-panel,
+  .screen.dim,
+  #rotate-hint {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .score-pill,
+  .clock {
+    background: linear-gradient(180deg, rgba(31, 19, 58, 0.94), rgba(15, 8, 32, 0.94));
+  }
+  .vital-card {
+    background: linear-gradient(180deg, rgba(31, 19, 58, 0.93), rgba(15, 8, 32, 0.93));
+  }
+  .touch-btn {
+    background: radial-gradient(circle at 38% 28%, rgba(70, 46, 108, 0.97), rgba(24, 14, 46, 0.96));
+  }
+  #joystick-base {
+    background: radial-gradient(circle at 50% 46%, rgba(255, 241, 220, 0.16), rgba(20, 11, 40, 0.62) 68%);
+  }
+  .round-btn {
+    background: rgba(23, 14, 44, 0.9);
+  }
+  .btn-ghost {
+    background: rgba(28, 16, 54, 0.82);
+  }
+  .brief-card,
+  .how-panel {
+    background: linear-gradient(160deg, rgba(40, 23, 66, 0.94), rgba(16, 9, 34, 0.95));
+  }
+  .feed-item {
+    background: rgba(15, 8, 32, 0.86);
+  }
+  .screen.dim {
+    background: radial-gradient(ellipse at 50% 42%, rgba(30, 16, 56, 0.86), rgba(8, 4, 20, 0.93));
+  }
+}
